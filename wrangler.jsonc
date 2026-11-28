@@ -1,0 +1,44 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "gdgoau-hangout-2026",
+  "main": "./worker/index.ts",
+  "compatibility_date": "2026-11-28",
+  "workers_dev": false,
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"],
+    "not_found_handling": "single-page-application"
+  },
+  "routes": [
+    {
+      "pattern": "hangout.gdgoau.com",
+      "custom_domain": true,
+      "zone_name": "gdgoau.com"
+    },
+    {
+      "pattern": "cdn.hangout.gdgoau.com",
+      "custom_domain": true,
+      "zone_name": "gdgoau.com"
+    }
+  ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "gdgoau-hangout-2026",
+      "database_id": "131f365d-5486-48fd-8caa-74158f2bf3f0"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "MEDIA",
+      "bucket_name": "gdgoau-hangout-2026-media"
+    }
+  ],
+  "vars": {
+    "CDN_BASE_URL": "https://cdn.hangout.gdgoau.com"
+  },
+  "observability": {
+    "enabled": true
+  }
+}

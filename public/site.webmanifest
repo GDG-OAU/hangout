@@ -1,0 +1,21 @@
+{
+  "name": "GDG OAU Hang Out 2026",
+  "short_name": "Hang Out 2026",
+  "description": "Touching Grass · 404: Screen Not Found. 19th December, 2026 at Obafemi Awolowo University.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#CCF6C6",
+  "theme_color": "#CCF6C6",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

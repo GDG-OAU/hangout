@@ -1,0 +1,42 @@
+@import "tailwindcss";
+
+@theme {
+  /* Typography */
+  --font-sans: "Google Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+  /* GDG OAU Hang Out 2026 Brand Palette */
+  --color-mint: #ccf6c6;
+  --color-mint-deep: #b3eba9;
+  --color-surface: #ffffff;
+  --color-ink: #000000;
+
+  /* Core Brand Accents */
+  --color-grass: #3aa553;
+  --color-green-vivid: #00a619;
+  --color-amber: #f9ab00;
+  --color-yellow: #fbc900;
+  --color-blue: #0467f2;
+  --color-red: #f80a00;
+  --color-pink: #fc73bb;
+
+  /* Signature Hard Offset Shadows */
+  --shadow-brutal-sm: 3px 3px 0px 0px #000000;
+  --shadow-brutal: 5px 5px 0px 0px #000000;
+  --shadow-brutal-lg: 8px 8px 0px 0px #000000;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  html,
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--color-mint);
+    color: var(--color-ink);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+  }
+}
