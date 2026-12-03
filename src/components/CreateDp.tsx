@@ -42,6 +42,7 @@ export function CreateDp({ onNavigate }: CreateDpProps) {
   const [photo, setPhoto] = useState<ValidatedImage | null>(null)
   const [generatedUrl, setGeneratedUrl] = useState<string | null>(null)
   const [savedToWall, setSavedToWall] = useState(false)
+  const [showOnWall, setShowOnWall] = useState(true)
   const [processingPhoto, setProcessingPhoto] = useState(false)
   const [generating, setGenerating] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -156,8 +157,8 @@ export function CreateDp({ onNavigate }: CreateDpProps) {
       const dataUrl = await renderFlyerComposite(photo.previewUrl, flyerOverlay)
       setGeneratedUrl(dataUrl)
 
-      // 2. Store name in D1 and compressed photo in R2 (cdn.hangout.gdgoau.com)
-      await registerAttendee(cleanName, photo.blob)
+      // 2. Count attendee in D1 (and store photo in R2 only if they chose to appear on Who's Coming)
+      await registerAttendee(cleanName, photo.blob, showOnWall)
       setSavedToWall(true)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not generate your flyer.')
@@ -201,7 +202,7 @@ export function CreateDp({ onNavigate }: CreateDpProps) {
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
           {/* Left Column: Clean Form */}
-          <div className="lg:col-span-7 bg-surface border-2 border-ink shadow-brutal p-6 sm:p-8 space-y-6">
+          <div className="lg:col-span-7 bg-surface border-2 border-ink shadow-brutal p-4 sm:p-8 space-y-5 sm:space-y-6">
             <div className="space-y-1.5">
               <span className="inline-block bg-grass text-surface text-xs font-bold px-3 py-1 border-2 border-ink shadow-brutal-sm">
                 Hang Out 2026
@@ -249,11 +250,13 @@ export function CreateDp({ onNavigate }: CreateDpProps) {
 
               {/* Picture Upload */}
               <div className="space-y-2">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <label htmlFor="dp-photo" className="block text-sm font-bold text-ink">
                     Add a Picture
                   </label>
-                  <span className="text-xs font-medium text-ink/60">JPG, PNG, or WebP · Max 5 MB</span>
+                  <span className="text-[11px] sm:text-xs font-medium text-ink/60 whitespace-nowrap">
+                    JPG, PNG, or WebP · Max 5 MB
+                  </span>
                 </div>
 
                 <input
@@ -350,6 +353,28 @@ export function CreateDp({ onNavigate }: CreateDpProps) {
                 )}
               </div>
 
+              {/* Visibility Setting: Show on Who's Coming or Count Privately */}
+              <label className="flex items-start gap-3 bg-mint/45 border-2 border-ink p-3.5 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={showOnWall}
+                  onChange={(e) => {
+                    setShowOnWall(e.target.checked)
+                    setSavedToWall(false)
+                  }}
+                  className="mt-0.5 w-4 h-4 accent-grass shrink-0 cursor-pointer"
+                />
+                <span className="space-y-0.5">
+                  <span className="block text-sm font-bold text-ink leading-tight">
+                    Show my name &amp; photo on Who&apos;s Coming
+                  </span>
+                  <span className="block text-xs text-ink/70 leading-snug">
+                    Uncheck to only generate your flyer. You will still be counted in the turnout,
+                    just hidden from the public list.
+                  </span>
+                </span>
+              </label>
+
               {/* Inline Error */}
               {error && (
                 <div
@@ -375,21 +400,28 @@ export function CreateDp({ onNavigate }: CreateDpProps) {
                     strokeWidth={2.25}
                     className="text-grass shrink-0 mt-0.5"
                   />
-                  <span>
-                    You&apos;re on the list, <strong>{cleanName}</strong>! Download your flyer below
-                    or check{' '}
-                    <a
-                      href="/attendees"
-                      onClick={(e) => {
-                        e.preventDefault()
-                        onNavigate('/attendees')
-                      }}
-                      className="underline decoration-2 underline-offset-2 font-bold text-blue"
-                    >
-                      Who&apos;s Coming
-                    </a>
-                    .
-                  </span>
+                  {showOnWall ? (
+                    <span>
+                      You&apos;re on the list, <strong>{cleanName}</strong>! Download your flyer
+                      below or check{' '}
+                      <a
+                        href="/attendees"
+                        onClick={(e) => {
+                          e.preventDefault()
+                          onNavigate('/attendees')
+                        }}
+                        className="underline decoration-2 underline-offset-2 font-bold text-blue"
+                      >
+                        Who&apos;s Coming
+                      </a>
+                      .
+                    </span>
+                  ) : (
+                    <span>
+                      Your flyer is ready, <strong>{cleanName}</strong>! You&apos;re counted in the
+                      turnout while staying hidden from the public list.
+                    </span>
+                  )}
                 </div>
               )}
 
@@ -434,7 +466,7 @@ export function CreateDp({ onNavigate }: CreateDpProps) {
           {/* Right Column: Exact Original Flyer Live Preview */}
           <div className="lg:col-span-5 flex justify-center">
             <div className="w-full max-w-[360px] border-2 border-ink shadow-brutal-lg bg-surface overflow-hidden">
-              <div className="relative w-full aspect-[819/1024] bg-surface">
+              <div className="relative w-full aspect-[818/1024] bg-surface">
                 {/* User's photo placed directly inside the exact white window */}
                 <div style={PHOTO_SLOT_STYLE} className="absolute overflow-hidden bg-surface">
                   {photo ? (

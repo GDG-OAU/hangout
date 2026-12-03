@@ -9,10 +9,14 @@ interface ImageCropModalProps {
   onApply: (crop: CropRegion) => void
 }
 
-const FRAME_WIDTH = 320
-const FRAME_HEIGHT = Math.round(FRAME_WIDTH / FLYER_ASPECT) // 299px
+function getResponsiveFrameWidth(): number {
+  if (typeof window === 'undefined') return 300
+  return Math.max(240, Math.min(320, window.innerWidth - 76))
+}
 
 export function ImageCropModal({ image, onCancel, onApply }: ImageCropModalProps) {
+  const [frameWidth] = useState<number>(getResponsiveFrameWidth)
+  const frameHeight = Math.round(frameWidth / FLYER_ASPECT)
   const [zoom, setZoom] = useState(1)
   const [offset, setOffset] = useState({ x: 0, y: 0 })
   const [dragging, setDragging] = useState(false)
@@ -20,8 +24,8 @@ export function ImageCropModal({ image, onCancel, onApply }: ImageCropModalProps
 
   // Base cover scale so the photo always fills the crop box at zoom = 1
   const baseScale = Math.max(
-    FRAME_WIDTH / image.naturalWidth,
-    FRAME_HEIGHT / image.naturalHeight,
+    frameWidth / image.naturalWidth,
+    frameHeight / image.naturalHeight,
   )
   const renderedWidth = image.naturalWidth * baseScale * zoom
   const renderedHeight = image.naturalHeight * baseScale * zoom
@@ -29,8 +33,8 @@ export function ImageCropModal({ image, onCancel, onApply }: ImageCropModalProps
   const clampOffset = (x: number, y: number, currentZoom = zoom) => {
     const rw = image.naturalWidth * baseScale * currentZoom
     const rh = image.naturalHeight * baseScale * currentZoom
-    const maxX = Math.max(0, (rw - FRAME_WIDTH) / 2)
-    const maxY = Math.max(0, (rh - FRAME_HEIGHT) / 2)
+    const maxX = Math.max(0, (rw - frameWidth) / 2)
+    const maxY = Math.max(0, (rh - frameHeight) / 2)
     return {
       x: Math.min(maxX, Math.max(-maxX, x)),
       y: Math.min(maxY, Math.max(-maxY, y)),
@@ -74,13 +78,13 @@ export function ImageCropModal({ image, onCancel, onApply }: ImageCropModalProps
 
   const handleApply = () => {
     const totalScale = baseScale * zoom
-    const imgLeft = (FRAME_WIDTH - renderedWidth) / 2 + offset.x
-    const imgTop = (FRAME_HEIGHT - renderedHeight) / 2 + offset.y
+    const imgLeft = (frameWidth - renderedWidth) / 2 + offset.x
+    const imgTop = (frameHeight - renderedHeight) / 2 + offset.y
 
     const sx = Math.max(0, -imgLeft / totalScale)
     const sy = Math.max(0, -imgTop / totalScale)
-    const sw = Math.min(image.naturalWidth - sx, FRAME_WIDTH / totalScale)
-    const sh = Math.min(image.naturalHeight - sy, FRAME_HEIGHT / totalScale)
+    const sw = Math.min(image.naturalWidth - sx, frameWidth / totalScale)
+    const sh = Math.min(image.naturalHeight - sy, frameHeight / totalScale)
 
     onApply({ sx, sy, sw, sh })
   }
@@ -121,7 +125,7 @@ export function ImageCropModal({ image, onCancel, onApply }: ImageCropModalProps
               onPointerMove={handlePointerMove}
               onPointerUp={handlePointerUp}
               onPointerCancel={handlePointerUp}
-              style={{ width: FRAME_WIDTH, height: FRAME_HEIGHT }}
+              style={{ width: frameWidth, height: frameHeight }}
               className={`relative overflow-hidden bg-ink/90 border-2 border-ink shadow-brutal-sm select-none touch-none ${
                 dragging ? 'cursor-grabbing' : 'cursor-grab'
               }`}
@@ -133,8 +137,8 @@ export function ImageCropModal({ image, onCancel, onApply }: ImageCropModalProps
                 style={{
                   width: renderedWidth,
                   height: renderedHeight,
-                  left: (FRAME_WIDTH - renderedWidth) / 2 + offset.x,
-                  top: (FRAME_HEIGHT - renderedHeight) / 2 + offset.y,
+                  left: (frameWidth - renderedWidth) / 2 + offset.x,
+                  top: (frameHeight - renderedHeight) / 2 + offset.y,
                 }}
                 className="absolute max-w-none pointer-events-none select-none"
               />

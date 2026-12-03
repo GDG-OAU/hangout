@@ -1,12 +1,12 @@
-export const FLYER_WIDTH = 819
+export const FLYER_WIDTH = 818
 export const FLYER_HEIGHT = 1024
 
-// Exact photo window coordinates measured from the original 819x1024 flyer
+// Exact photo window coordinates measured from the updated 818x1024 Ile-Ife Run Club flyer
 export const FLYER_BOX = {
   x: 200,
-  y: 287,
-  width: 443,
-  height: 414,
+  y: 292,
+  width: 408,
+  height: 409,
 } as const
 
 export const FLYER_ASPECT = FLYER_BOX.width / FLYER_BOX.height

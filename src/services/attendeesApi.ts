@@ -165,11 +165,20 @@ export async function fetchAttendees({
   }
 }
 
-export async function registerAttendee(name: string, photoBlob: Blob): Promise<Attendee> {
-  const ext = photoBlob.type === 'image/png' ? 'png' : photoBlob.type === 'image/jpeg' ? 'jpg' : 'webp'
+export async function registerAttendee(
+  name: string,
+  photoBlob: Blob,
+  showOnWall = true,
+): Promise<Attendee> {
   const formData = new FormData()
   formData.append('name', name)
-  formData.append('photo', photoBlob, `avatar.${ext}`)
+  formData.append('showOnWall', showOnWall ? 'true' : 'false')
+
+  if (showOnWall) {
+    const ext =
+      photoBlob.type === 'image/png' ? 'png' : photoBlob.type === 'image/jpeg' ? 'jpg' : 'webp'
+    formData.append('photo', photoBlob, `avatar.${ext}`)
+  }
 
   const res = await fetch('/api/attendees', {
     method: 'POST',

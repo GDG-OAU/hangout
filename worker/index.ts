@@ -10,6 +10,7 @@ interface AttendeeRow {
   name: string
   avatar_key: string
   created_at: string
+  show_on_wall: number
 }
 
 const MAX_UPLOAD_BYTES = 500 * 1024 // 500 KB max (client compresses to ~20-60 KB WebP/JPEG)
@@ -37,12 +38,10 @@ function sanitizeName(raw: string): string {
 function detectImageType(bytes: Uint8Array): 'image/webp' | 'image/jpeg' | 'image/png' | null {
   if (bytes.length < 12) return null
 
-  // JPEG: FF D8 FF
   if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
     return 'image/jpeg'
   }
 
-  // PNG: 89 50 4E 47 0D 0A 1A 0A
   if (
     bytes[0] === 0x89 &&
     bytes[1] === 0x50 &&
@@ -56,7 +55,6 @@ function detectImageType(bytes: Uint8Array): 'image/webp' | 'image/jpeg' | 'imag
     return 'image/png'
   }
 
-  // WebP: RIFF....WEBP
   if (
     bytes[0] === 0x52 &&
     bytes[1] === 0x49 &&
@@ -83,7 +81,6 @@ async function handleCdnRequest(
     return new Response('Method Not Allowed', { status: 405 })
   }
 
-  // Only allow clean avatar keys (no path traversal)
   if (!/^avatars\/[a-zA-Z0-9_-]+\.(webp|jpg|png)$/.test(key)) {
     return new Response('Not Found', { status: 404 })
   }
@@ -148,40 +145,68 @@ async function handleGetAttendees(
 
   const cdnBase = (env.CDN_BASE_URL || 'https://cdn.hangout.gdgoau.com').replace(/\/$/, '')
 
+  // Deduplicated CTE so each unique person is counted once; private users (show_on_wall = 0)
+  // are counted in total turnout but never returned in the public list or search results.
+  const dedupedCte = `
+    WITH unique_attendees AS (
+      SELECT
+        id,
+        name,
+        avatar_key,
+        created_at,
+        COALESCE(show_on_wall, 1) AS show_on_wall,
+        ROW_NUMBER() OVER (
+          PARTITION BY LOWER(TRIM(name))
+          ORDER BY created_at DESC, id DESC
+        ) AS rn
+      FROM attendees
+    )
+  `
+
   let rows: AttendeeRow[] = []
   let total = 0
+  let visibleTotal = 0
 
   if (search) {
     const pattern = `%${search}%`
-    const [countRes, listRes] = await Promise.all([
-      env.DB.prepare('SELECT COUNT(*) as total FROM attendees WHERE name LIKE ?')
+    const [visibleCountRes, listRes] = await Promise.all([
+      env.DB.prepare(
+        `${dedupedCte} SELECT COUNT(*) as total FROM unique_attendees WHERE rn = 1 AND show_on_wall = 1 AND name LIKE ?`,
+      )
         .bind(pattern)
         .first<{ total: number }>(),
       env.DB.prepare(
-        'SELECT id, name, avatar_key, created_at FROM attendees WHERE name LIKE ? ORDER BY created_at DESC LIMIT ? OFFSET ?',
+        `${dedupedCte} SELECT id, name, avatar_key, created_at, show_on_wall FROM unique_attendees WHERE rn = 1 AND show_on_wall = 1 AND name LIKE ? ORDER BY created_at DESC LIMIT ? OFFSET ?`,
       )
         .bind(pattern, limit, offset)
         .all<AttendeeRow>(),
     ])
-    total = Number(countRes?.total ?? 0)
+    visibleTotal = Number(visibleCountRes?.total ?? 0)
+    total = visibleTotal
     rows = listRes.results ?? []
   } else {
-    const [countRes, listRes] = await Promise.all([
-      env.DB.prepare('SELECT COUNT(*) as total FROM attendees').first<{ total: number }>(),
+    const [allCountRes, visibleCountRes, listRes] = await Promise.all([
+      env.DB.prepare(`${dedupedCte} SELECT COUNT(*) as total FROM unique_attendees WHERE rn = 1`).first<{
+        total: number
+      }>(),
       env.DB.prepare(
-        'SELECT id, name, avatar_key, created_at FROM attendees ORDER BY created_at DESC LIMIT ? OFFSET ?',
+        `${dedupedCte} SELECT COUNT(*) as total FROM unique_attendees WHERE rn = 1 AND show_on_wall = 1`,
+      ).first<{ total: number }>(),
+      env.DB.prepare(
+        `${dedupedCte} SELECT id, name, avatar_key, created_at, show_on_wall FROM unique_attendees WHERE rn = 1 AND show_on_wall = 1 ORDER BY created_at DESC LIMIT ? OFFSET ?`,
       )
         .bind(limit, offset)
         .all<AttendeeRow>(),
     ])
-    total = Number(countRes?.total ?? 0)
+    total = Number(allCountRes?.total ?? 0)
+    visibleTotal = Number(visibleCountRes?.total ?? 0)
     rows = listRes.results ?? []
   }
 
   const items = rows.map((row) => ({
     id: row.id,
     name: row.name,
-    avatarUrl: `${cdnBase}/${row.avatar_key}`,
+    avatarUrl: row.avatar_key ? `${cdnBase}/${row.avatar_key}` : '',
     joinedAt: row.created_at,
   }))
 
@@ -190,11 +215,10 @@ async function handleGetAttendees(
       items,
       total,
       page,
-      hasMore: offset + items.length < total,
+      hasMore: offset + items.length < visibleTotal,
     },
     200,
     {
-      // Expiring cache: fast under heavy traffic, refreshes automatically within 60-120s
       'Cache-Control': cacheable
         ? 'public, max-age=60, s-maxage=120, stale-while-revalidate=300'
         : 'no-store',
@@ -227,6 +251,8 @@ async function handleCreateAttendee(
 
   const rawName = formData.get('name')
   const fileEntry = formData.get('photo')
+  const rawShowOnWall = formData.get('showOnWall')
+  const showOnWall = rawShowOnWall !== 'false'
 
   if (typeof rawName !== 'string') {
     return jsonResponse({ error: 'Full name is required.' }, 400)
@@ -237,44 +263,64 @@ async function handleCreateAttendee(
     return jsonResponse({ error: 'Full name must be between 2 and 60 characters.' }, 400)
   }
 
-  if (!(fileEntry instanceof File)) {
-    return jsonResponse({ error: 'A valid picture is required.' }, 400)
+  const newKeyId = crypto.randomUUID()
+  let avatarKey = ''
+
+  if (showOnWall) {
+    if (!(fileEntry instanceof File)) {
+      return jsonResponse({ error: 'A valid picture is required.' }, 400)
+    }
+
+    if (fileEntry.size === 0 || fileEntry.size > MAX_UPLOAD_BYTES) {
+      return jsonResponse({ error: 'Compressed picture must be under 500 KB.' }, 400)
+    }
+
+    const bytes = new Uint8Array(await fileEntry.arrayBuffer())
+    const detectedMime = detectImageType(bytes)
+    if (!detectedMime || !(detectedMime in ALLOWED_MIME)) {
+      return jsonResponse({ error: 'Only real JPG, PNG, or WebP pictures are allowed.' }, 400)
+    }
+
+    const ext = ALLOWED_MIME[detectedMime]
+    avatarKey = `avatars/${newKeyId}.${ext}`
+
+    await env.MEDIA.put(avatarKey, bytes, {
+      httpMetadata: {
+        contentType: detectedMime,
+        cacheControl: 'public, max-age=31536000, immutable',
+      },
+    })
   }
 
-  if (fileEntry.size === 0 || fileEntry.size > MAX_UPLOAD_BYTES) {
-    return jsonResponse(
-      { error: 'Compressed picture must be under 500 KB.' },
-      400,
+  // Prevent duplicates: if this person already registered, update their existing record
+  const existing = await env.DB.prepare(
+    'SELECT id, avatar_key FROM attendees WHERE LOWER(TRIM(name)) = LOWER(?) LIMIT 1',
+  )
+    .bind(name)
+    .first<{ id: string; avatar_key: string }>()
+
+  let recordId = newKeyId
+  const wallFlag = showOnWall ? 1 : 0
+
+  if (existing) {
+    recordId = existing.id
+    await env.DB.prepare(
+      "UPDATE attendees SET name = ?, avatar_key = ?, show_on_wall = ?, created_at = datetime('now') WHERE id = ?",
     )
-  }
+      .bind(name, avatarKey, wallFlag, existing.id)
+      .run()
 
-  const bytes = new Uint8Array(await fileEntry.arrayBuffer())
-  const detectedMime = detectImageType(bytes)
-  if (!detectedMime || !(detectedMime in ALLOWED_MIME)) {
-    return jsonResponse(
-      { error: 'Only real JPG, PNG, or WebP pictures are allowed.' },
-      400,
+    if (existing.avatar_key && existing.avatar_key !== avatarKey) {
+      ctx.waitUntil(env.MEDIA.delete(existing.avatar_key))
+    }
+  } else {
+    await env.DB.prepare(
+      'INSERT INTO attendees (id, name, avatar_key, show_on_wall) VALUES (?, ?, ?, ?)',
     )
+      .bind(recordId, name, avatarKey, wallFlag)
+      .run()
   }
 
-  const id = crypto.randomUUID()
-  const ext = ALLOWED_MIME[detectedMime]
-  const avatarKey = `avatars/${id}.${ext}`
-
-  // Store compressed photo in R2 with immutable CDN caching
-  await env.MEDIA.put(avatarKey, bytes, {
-    httpMetadata: {
-      contentType: detectedMime,
-      cacheControl: 'public, max-age=31536000, immutable',
-    },
-  })
-
-  // Record attendee in D1
-  await env.DB.prepare('INSERT INTO attendees (id, name, avatar_key) VALUES (?, ?, ?)')
-    .bind(id, name, avatarKey)
-    .run()
-
-  // Expire page 1 edge cache immediately so new attendees show up right away
   const url = new URL(request.url)
   const page1Key = new Request(`${url.origin}/api/attendees?page=1&limit=12`, { method: 'GET' })
   ctx.waitUntil(caches.default.delete(page1Key))
@@ -283,12 +329,14 @@ async function handleCreateAttendee(
 
   return jsonResponse(
     {
-      id,
+      id: recordId,
       name,
-      avatarUrl: `${cdnBase}/${avatarKey}`,
+      avatarUrl: avatarKey ? `${cdnBase}/${avatarKey}` : '',
       joinedAt: new Date().toISOString(),
+      showOnWall,
+      updated: Boolean(existing),
     },
-    201,
+    existing ? 200 : 201,
     { 'Cache-Control': 'no-store' },
   )
 }
@@ -297,13 +345,11 @@ export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url)
 
-    // 1. Dedicated CDN host for R2 images: https://cdn.hangout.gdgoau.com/avatars/<id>.webp
     if (url.hostname === 'cdn.hangout.gdgoau.com') {
       const key = url.pathname.replace(/^\/+/, '')
       return handleCdnRequest(request, env, ctx, key)
     }
 
-    // 2. API routes on hangout.gdgoau.com
     if (url.pathname === '/api/attendees') {
       if (request.method === 'GET') {
         return handleGetAttendees(request, env, ctx)
@@ -318,7 +364,6 @@ export default {
       return jsonResponse({ ok: true, service: 'gdgoau-hangout-2026' })
     }
 
-    // 3. Static SPA assets
     return env.ASSETS.fetch(request)
   },
 }

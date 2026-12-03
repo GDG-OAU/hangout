@@ -6,7 +6,8 @@ import {
   Location01Icon,
   UserGroupIcon,
 } from '@hugeicons/core-free-icons'
-import { AsteriskShape, GreenPlusShape, HangOut2026Badge } from './BrandShapes'
+import flyerOverlay from '../assets/flyer-overlay.png'
+import { HangOut2026Badge } from './BrandShapes'
 
 // 19th December, 2026 at 10:00 AM WAT (UTC+1)
 const EVENT_TIMESTAMP = new Date('2026-12-19T10:00:00+01:00').getTime()
@@ -53,16 +54,19 @@ export function Hero({ onNavigate }: HeroProps) {
     <section id="hero" className="relative py-6 sm:py-10 lg:py-10">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
-          {/* Left Column: Event Copy & CTAs */}
-          <div className="lg:col-span-7 space-y-6">
+          {/* Left Column: Event Copy, Jogging Plan & CTAs */}
+          <div className="lg:col-span-7 space-y-5">
             {/* Eyebrow Badges */}
-            <div className="flex flex-wrap items-center gap-3">
-              <span className="inline-flex items-center bg-grass text-surface text-xs sm:text-sm font-bold px-3.5 py-1.5 border-2 border-ink shadow-brutal-sm -rotate-2">
+            <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+              <span className="inline-flex items-center bg-grass text-surface text-xs sm:text-sm font-bold px-3 sm:px-3.5 py-1 sm:py-1.5 border-2 border-ink shadow-brutal-sm -rotate-2">
                 Touching Grass
               </span>
-              <span className="inline-flex items-center gap-1.5 bg-surface text-ink text-xs sm:text-sm font-bold px-3.5 py-1.5 border-2 border-ink shadow-brutal-sm">
-                <HugeiconsIcon icon={Calendar03Icon} size={15} strokeWidth={2.25} />
+              <span className="inline-flex items-center gap-1.5 bg-surface text-ink text-xs sm:text-sm font-bold px-3 sm:px-3.5 py-1 sm:py-1.5 border-2 border-ink shadow-brutal-sm">
+                <HugeiconsIcon icon={Calendar03Icon} size={14} strokeWidth={2.25} />
                 19th December, 2026
+              </span>
+              <span className="inline-flex items-center bg-yellow text-ink text-xs sm:text-sm font-bold px-3 py-1 sm:py-1.5 border-2 border-ink shadow-brutal-sm">
+                With Ile-Ife Run Club
               </span>
             </div>
 
@@ -74,16 +78,43 @@ export function Hero({ onNavigate }: HeroProps) {
                   <HangOut2026Badge className="text-4xl sm:text-5xl lg:text-6xl" />
                 </span>
               </h1>
-              <p className="inline-block bg-amber text-surface text-sm sm:text-base font-bold px-3 py-1 border-2 border-ink shadow-brutal-sm">
-                404: Screen Not Found
+              <p className="inline-block bg-amber text-surface text-xs sm:text-base font-bold px-3 py-1 border-2 border-ink shadow-brutal-sm">
+                404: Screen Not Found · 1km+ Jog &amp; Field Hangout
               </p>
             </div>
 
             {/* Subcopy */}
             <p className="text-base sm:text-lg text-ink/85 max-w-xl leading-relaxed font-medium">
-              No code, no slides, no standups. Just GDG OAU outside with games, food, and familiar
-              faces. Grab your attending card and see who is pulling up.
+              No code, no slides, no standups. Lace up your sneakers with GDG on Campus OAU and
+              Ile-Ife Run Club for a 1km+ jog from Campus Gate to SUB, then settle on the field for
+              games, light exercises, and fruit salad.
             </p>
+
+            {/* The Plan: Jog + Field Hangout */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-xl">
+              <div className="bg-surface border-2 border-ink shadow-brutal-sm p-3.5">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-grass">
+                  1km+ Campus Jog
+                </div>
+                <p className="text-sm font-bold text-ink mt-1">
+                  Campus Gate to Students&apos; Union Building
+                </p>
+                <p className="text-xs text-ink/70 mt-0.5">
+                  Group jog hosted with Ile-Ife Run Club.
+                </p>
+              </div>
+              <div className="bg-surface border-2 border-ink shadow-brutal-sm p-3.5">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-blue">
+                  On the Field
+                </div>
+                <p className="text-sm font-bold text-ink mt-1">
+                  Games, Light Exercises &amp; Fruit Salad
+                </p>
+                <p className="text-xs text-ink/70 mt-0.5">
+                  Relax on the field with the whole GDG OAU community.
+                </p>
+              </div>
+            </div>
 
             {/* Primary & Secondary CTAs */}
             <div className="flex flex-col sm:flex-row gap-3.5 pt-1">
@@ -112,7 +143,7 @@ export function Hero({ onNavigate }: HeroProps) {
             </div>
 
             {/* Live Countdown */}
-            <div className="pt-3 space-y-3">
+            <div className="pt-2 space-y-2.5">
               <div className="flex items-center gap-1.5 text-[10px] sm:text-xs font-bold text-ink/75 uppercase tracking-wide whitespace-nowrap">
                 <HugeiconsIcon
                   icon={Location01Icon}
@@ -140,48 +171,25 @@ export function Hero({ onNavigate }: HeroProps) {
             </div>
           </div>
 
-          {/* Right Column: Poster-Inspired "I'll be Attending" Preview Card */}
+          {/* Right Column: Official Updated Flyer Preview (with Ile-Ife Run Club) */}
           <div className="lg:col-span-5 flex justify-center lg:justify-end">
-            <div className="relative w-full max-w-[340px] sm:max-w-[380px] pt-8 pb-4 px-3">
-              {/* Top Heading above card, matching poster */}
-              <div className="text-center mb-3">
-                <span className="text-2xl sm:text-3xl font-bold tracking-tight text-ink">
-                  I&apos;ll be Attending
-                </span>
+            <a
+              href="/create"
+              onClick={(e) => {
+                e.preventDefault()
+                onNavigate('/create')
+              }}
+              className="group block w-full max-w-[350px] sm:max-w-[380px] bg-surface border-2 border-ink shadow-brutal-lg overflow-hidden transition-transform duration-150 hover:-translate-y-1"
+              aria-label="Create your Hang Out 2026 attending card"
+            >
+              <div className="relative w-full aspect-[818/1024] bg-surface">
+                <img
+                  src={flyerOverlay}
+                  alt="GDG on Campus OAU Hang Out 2026 official flyer with Ile-Ife Run Club"
+                  className="w-full h-full block object-cover"
+                />
               </div>
-
-              {/* Decorative Green Plus (Top-Left) */}
-              <GreenPlusShape className="w-14 h-14 sm:w-16 sm:h-16 absolute top-11 -left-2 sm:-left-4 z-20 pointer-events-none" />
-
-              {/* Tilted "Touching Grass" Sticker (Top-Right) */}
-              <div className="absolute top-[4.25rem] sm:top-16 -right-1 sm:-right-3 z-20 rotate-6 bg-grass text-surface text-xs sm:text-sm font-bold px-3.5 py-1.5 border-2 border-ink shadow-brutal-sm pointer-events-none">
-                Touching Grass
-              </div>
-
-              {/* Main Square Photo Frame */}
-              <div className="relative z-10 aspect-square w-full bg-surface border-2 border-ink shadow-brutal-lg flex flex-col items-center justify-center p-6 text-center">
-                <div className="w-16 h-16 rounded-full bg-mint border-2 border-ink shadow-brutal-sm flex items-center justify-center mb-4">
-                  <HugeiconsIcon icon={Camera01Icon} size={28} strokeWidth={2} className="text-ink" />
-                </div>
-                <p className="text-lg font-bold text-ink">Add Your Photo</p>
-                <p className="text-sm text-ink/70 mt-1 max-w-[220px]">
-                  Generate your Hang Out 2026 card and appear on the attendee wall.
-                </p>
-
-                {/* Overlapping Three-Color Attendee Stack */}
-                <div className="mt-5 inline-flex items-center gap-3 bg-mint px-3.5 py-2 border-2 border-ink shadow-brutal-sm">
-                  <div className="flex items-center -space-x-3" aria-hidden="true">
-                    <span className="relative z-10 w-7 h-7 rounded-full bg-blue border-2 border-ink ring-2 ring-mint" />
-                    <span className="relative z-20 w-7 h-7 rounded-full bg-yellow border-2 border-ink ring-2 ring-mint" />
-                    <span className="relative z-30 w-7 h-7 rounded-full bg-pink border-2 border-ink ring-2 ring-mint" />
-                  </div>
-                  <span className="text-xs font-bold text-ink">GDG OAU Community</span>
-                </div>
-              </div>
-
-              {/* Decorative 8-Point Asterisk (Bottom-Right) */}
-              <AsteriskShape className="w-12 h-12 sm:w-14 sm:h-14 absolute bottom-2 -right-2 sm:-right-5 z-20 pointer-events-none" />
-            </div>
+            </a>
           </div>
         </div>
       </div>
